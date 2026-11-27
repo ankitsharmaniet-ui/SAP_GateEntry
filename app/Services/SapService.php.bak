@@ -1,0 +1,80 @@
+
+<?php
+namespace App\Services;
+
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use RuntimeException;
+
+class SapService
+{
+    private function baseUrl(): string
+    {
+        return rtrim(config('services.sap.base_url'), '/');
+    }
+
+    public function login(): string
+    {
+        $response = Http::timeout(20)
+            ->acceptJson()
+            ->post($this->baseUrl() . '/Login', [
+                'CompanyDB' => config('services.sap.company_db'),
+                'UserName'  => config('services.sap.username'),
+                'Password'  => config('services.sap.password'),
+            ]);
+
+        if (!$response->successful()) {
+            throw new RuntimeException(
+                'SAP login failed: HTTP ' . $response->status()
+            );
+        }
+
+        $sessionId = $response->json('SessionId');
+
+        if (!is_string($sessionId) || $sessionId === '') {
+            throw new RuntimeException('SAP SessionId missing.');
+        }
+
+        Cache::put('sap.session_id', $sessionId, now()->addMinutes(24));
+
+        return $sessionId;
+    }
+
+    public function getSessionId(): string
+    {
+        return Cache::get('sap.session_id') ?? $this->login();
+    }
+
+    public function get(string $endpoint): array
+    {
+        $sessionId = $this->getSessionId();
+
+        $response = Http::timeout(30)
+            ->acceptJson()
+            ->withHeaders([
+                'Cookie' => 'B1SESSION=' . $sessionId,
+            ])
+            ->get($this->baseUrl() . '/' . ltrim($endpoint, '/'));
+
+        if (in_array($response->status(), [401, 403])) {
+            Cache::forget('sap.session_id');
+
+            $sessionId = $this->login();
+
+            $response = Http::timeout(30)
+                ->acceptJson()
+                ->withHeaders([
+                    'Cookie' => 'B1SESSION=' . $sessionId,
+                ])
+                ->get($this->baseUrl() . '/' . ltrim($endpoint, '/'));
+        }
+
+        if (!$response->successful()) {
+            throw new RuntimeException(
+                'SAP API failed: HTTP ' . $response->status()
+            );
+        }
+
+        return $response->json() ?? [];
+    }
+}
