@@ -413,7 +413,7 @@ $entry->update([
 
 
             return redirect()
-                ->route('gate-entries.show', $entry)
+                ->route('gate-entries.index', $entry)
                 ->with('success', 'Gate entry created successfully.');
         } catch (\Throwable $e) {
             foreach ($storedPaths as $path) {
