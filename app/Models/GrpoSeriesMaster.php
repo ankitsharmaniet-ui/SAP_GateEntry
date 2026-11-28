@@ -10,5 +10,6 @@ class GrpoSeriesMaster extends Model
         'branch_id',
         'series',
         'status',
+        'SeriesName',
     ];
 }

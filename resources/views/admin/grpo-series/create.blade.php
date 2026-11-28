@@ -1,3 +1,4 @@
+
 @extends('layouts.gate')
 
 @section('content')
@@ -37,10 +38,21 @@
                 </div>
 
                 <div class="mb-3">
+                    <label class="form-label">Series Name</label>
+                    <input type="text" name="SeriesName"
+                           class="form-control"
+                           value="{{ old('SeriesName') }}"
+                           placeholder="Enter Series Name" required>
+                    @error('SeriesName')
+                        <small class="text-danger">{{ $message }}</small>
+                    @enderror
+                </div>
+
+                <div class="mb-3">
                     <label class="form-label">Status</label>
                     <select name="status" class="form-select" required>
-                        <option value="Active">Active</option>
-                        <option value="Inactive">Inactive</option>
+                        <option value="Active" {{ old('status') == 'Active' ? 'selected' : '' }}>Active</option>
+                        <option value="Inactive" {{ old('status') == 'Inactive' ? 'selected' : '' }}>Inactive</option>
                     </select>
                 </div>
 

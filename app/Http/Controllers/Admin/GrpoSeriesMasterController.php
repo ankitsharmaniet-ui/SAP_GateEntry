@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\GrpoSeriesMaster;
 use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\DB;
 
 class GrpoSeriesMasterController extends Controller
 {
@@ -88,5 +90,67 @@ class GrpoSeriesMasterController extends Controller
         return redirect()
             ->route('admin.grpo-series.index')
             ->with('success', 'GRPO Series deleted successfully.');
+    }
+
+    public function sync()
+    {
+        try {
+
+            $url = config('services.sap.series_url');
+
+            $response = Http::timeout(60)
+                ->acceptJson()
+                ->get($url);
+
+            if (!$response->successful()) {
+                throw new \Exception(
+                    'Series API Error: ' . $response->body()
+                );
+            }
+
+            $data = $response->json();
+
+            // API response normalization
+            $seriesData = $data['data']
+                ?? $data['value']
+                ?? $data;
+
+            if (!is_array($seriesData)) {
+                throw new \Exception('Invalid Series API response.');
+            }
+
+            DB::transaction(function () use ($seriesData) {
+
+                foreach ($seriesData as $item) {
+
+                    DB::table('grpo_series_masters')->updateOrInsert(
+                        [
+                            'branch_id' => $item['BPLId'],
+                            'series' => $item['Series'],
+                        ],
+                        [
+                            'SeriesName' => $item['SeriesName'] ?? null,
+                            'status' => $item['status'] ?? 'Active',
+                            'updated_at' => now(),
+                            'created_at' => now(),
+                        ]
+                    );
+
+                }
+
+            });
+
+            return redirect()
+                ->route('admin.grpo-series.index')
+                ->with('success', 'GRPO Series synced successfully.');
+
+        } catch (\Throwable $e) {
+
+            report($e);
+
+            return redirect()
+                ->route('admin.grpo-series.index')
+                ->with('error', 'Series Sync Failed: ' . $e->getMessage());
+        }
     }
 }

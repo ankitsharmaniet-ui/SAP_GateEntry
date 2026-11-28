@@ -99,4 +99,7 @@ Route::middleware(['auth', CheckUserStatus::class])
             'grpo-series' => 'grpoSeries'
         ]);
 
+        Route::post('/grpo-series/sync', [GrpoSeriesMasterController::class, 'sync'])
+    ->name('grpo-series.sync');
+
     });

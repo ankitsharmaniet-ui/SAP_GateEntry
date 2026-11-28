@@ -39,6 +39,10 @@ return [
         'company_db' => env('SAP_COMPANY_DB'),
         'username' => env('SAP_USERNAME'),
         'password' => env('SAP_PASSWORD'),
+
+        'business_partner_url' => env('BUSINESS_PARTNER_API_URL'),
+        'series_url' => env('SERIES_API_URL'),
+        'purchase_order_url' => env('PURCHASE_ORDER_API_URL'),
     ],
 
 ];

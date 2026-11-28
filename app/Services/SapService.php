@@ -16,36 +16,70 @@ class SapService
     {
         return str_replace('/b1s/v1', '/b1s/v2', $this->baseUrl());
     }
-    public function login(): string
+
+    private function sapHttp()
     {
-        $response = Http::timeout(20)
-            ->acceptJson()
-            ->post($this->baseUrl() . '/Login', [
-                'CompanyDB' => config('services.sap.company_db'),
-                'UserName'  => config('services.sap.username'),
-                'Password'  => config('services.sap.password'),
-            ]);
-
-        if (!$response->successful()) {
-            throw new RuntimeException(
-                'SAP login failed: HTTP ' . $response->status()
-            );
-            // throw new RuntimeException(
-            //         'SAP login failed: HTTP ' . $response->status()
-            //         . ' - ' . $response->body()
-            //     );
-        }
-
-        $sessionId = $response->json('SessionId');
-
-        if (!is_string($sessionId) || $sessionId === '') {
-            throw new RuntimeException('SAP SessionId missing.');
-        }
-
-        Cache::put('sap.session_id', $sessionId, now()->addMinutes(24));
-
-        return $sessionId;
+        return Http::withoutVerifying()
+            ->timeout(60)
+            ->acceptJson();
     }
+    // public function login(): string
+    // {
+    //     $response = Http::timeout(20)
+    //         ->acceptJson()
+    //         ->post($this->baseUrl() . '/Login', [
+    //             'CompanyDB' => config('services.sap.company_db'),
+    //             'UserName'  => config('services.sap.username'),
+    //             'Password'  => config('services.sap.password'),
+    //         ]);
+
+    //     if (!$response->successful()) {
+    //         throw new RuntimeException(
+    //             'SAP login failed: HTTP ' . $response->status()
+    //         );
+    //         // throw new RuntimeException(
+    //         //         'SAP login failed: HTTP ' . $response->status()
+    //         //         . ' - ' . $response->body()
+    //         //     );
+    //     }
+
+    //     $sessionId = $response->json('SessionId');
+
+    //     if (!is_string($sessionId) || $sessionId === '') {
+    //         throw new RuntimeException('SAP SessionId missing.');
+    //     }
+
+    //     Cache::put('sap.session_id', $sessionId, now()->addMinutes(24));
+
+    //     return $sessionId;
+    // }
+
+    public function login(): string
+{
+    $response = $this->sapHttp()
+        ->post($this->baseUrl() . '/Login', [
+            'CompanyDB' => config('services.sap.company_db'),
+            'UserName'  => config('services.sap.username'),
+            'Password'  => config('services.sap.password'),
+        ]);
+
+    if (!$response->successful()) {
+        throw new RuntimeException(
+            'SAP login failed: HTTP ' . $response->status()
+            . ' - ' . $response->body()
+        );
+    }
+
+    $sessionId = $response->json('SessionId');
+
+    if (!is_string($sessionId) || $sessionId === '') {
+        throw new RuntimeException('SAP SessionId missing.');
+    }
+
+    Cache::put('sap.session_id', $sessionId, now()->addMinutes(24));
+
+    return $sessionId;
+}
 
     public function getSessionId(): string
     {
@@ -56,8 +90,7 @@ class SapService
     {
         $sessionId = $this->getSessionId();
 
-        $response = Http::timeout(30)
-            ->acceptJson()
+        $response = $this->sapHttp()
             ->withHeaders([
                 'Cookie' => 'B1SESSION=' . $sessionId,
             ])
@@ -68,7 +101,7 @@ class SapService
 
             $sessionId = $this->login();
 
-            $response = Http::timeout(30)
+            $response = $this->sapHttp()
                 ->acceptJson()
                 ->withHeaders([
                     'Cookie' => 'B1SESSION=' . $sessionId,
@@ -88,8 +121,7 @@ class SapService
     {
         $sessionId = $this->getSessionId();
 
-        $response = Http::timeout(30)
-            ->acceptJson()
+        $response = $this->sapHttp()
             ->withHeaders([
                 'Cookie' => 'B1SESSION=' . $sessionId,
             ])
@@ -101,8 +133,7 @@ class SapService
 
             $sessionId = $this->login();
 
-            $response = Http::timeout(30)
-                ->acceptJson()
+            $response =$this->sapHttp()
                 ->withHeaders([
                     'Cookie' => 'B1SESSION=' . $sessionId,
                 ])
@@ -128,14 +159,44 @@ class SapService
                 'sap_sync_message' => $sessionId,
             ]);
         }
-    public function getPurchaseOrders(): array
-    {
-        $data = $this->getV2(
-            'PurchaseOrders?$select=DocEntry,DocNum,CardCode,CardName,DocDate'
-        );
+    // public function getPurchaseOrders(): array
+    // {
+    //     $data = $this->getV2(
+    //         'PurchaseOrders?$select=DocEntry,DocNum,CardCode,CardName,DocDate'
+    //     );
 
-        return $data['value'] ?? [];
+    //     return $data['value'] ?? [];
+    // }
+    public function getPurchaseOrders(): array
+{
+    $url = config('services.sap.purchase_order_url')
+    . '?$select=DocEntry,DocNum,CardCode,CardName,DocDate';
+
+    $response = Http::timeout(60)
+        ->acceptJson()
+        ->get($url);
+
+    if (!$response->successful()) {
+        throw new \RuntimeException(
+            'Purchase Order API Error: HTTP '
+            . $response->status() . ' - ' . $response->body()
+        );
     }
+
+    $data = $response->json();
+
+    if (isset($data['value']) && is_array($data['value'])) {
+        return $data['value'];
+    }
+
+    if (isset($data['data']) && is_array($data['data'])) {
+        return $data['data'];
+    }
+
+    return is_array($data) && array_is_list($data)
+        ? $data
+        : [];
+}
     public function getPurchaseOrderDetails(int $docEntry): array
     {
         return $this->getV2("PurchaseOrders({$docEntry})");
@@ -149,11 +210,11 @@ class SapService
         $sessionId = $this->getSessionId();
 
         // SAP V1 URL
-        $url = rtrim($this->baseUrl(), '/') . '/PurchaseDeliveryNotes';
+        // $url = rtrim($this->baseUrl(), '/') . '/PurchaseDeliveryNotes';
+         $url = rtrim($this->baseUrl(), '/') . '/Drafts';
 
         // First POST request
-        $response = Http::timeout(60)
-            ->acceptJson()
+        $response = $this->sapHttp()
             ->withHeaders([
                 'Cookie' => 'B1SESSION=' . $sessionId,
             ])
@@ -166,8 +227,7 @@ class SapService
 
             $sessionId = $this->getSessionId();
 
-            $response = Http::timeout(60)
-                ->acceptJson()
+            $response = $this->sapHttp()
                 ->withHeaders([
                     'Cookie' => 'B1SESSION=' . $sessionId,
                 ])

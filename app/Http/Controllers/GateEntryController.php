@@ -13,6 +13,8 @@ use App\Services\SapService;
 use Illuminate\Validation\Rule;
 use Illuminate\Http\JsonResponse;
 use App\Models\GrpoSeriesMaster;
+use App\Models\GateEntryGrpo;
+use Illuminate\Support\Facades\Http;
 
 
 class GateEntryController extends Controller
@@ -74,31 +76,76 @@ class GateEntryController extends Controller
 //     }
 
 
-    public function create(SapService $sap)
-    {
-        $businessPartners = [];
-        $error = null;
+    // public function create(SapService $sap)
+    // {
 
-        try {
-            $response = $sap->get(
-                'BusinessPartners?$select=CardCode,CardName'
+    //     $businessPartners = [];
+    //     $error = null;
+
+    //     try {
+    //         $response = $sap->get('BusinessPartners');
+    //         $businessPartners = $response['value'] ?? [];
+
+
+
+
+    //     } catch (\Throwable $e) {
+    //         report($e);
+    //         $error = 'SAP Error.';
+    //     }
+
+
+    //     return view('gate-entry.create', compact(
+    //         'businessPartners',
+    //         'error'
+    //     ));
+    // }
+
+
+public function create(SapService $sap)
+{
+    $businessPartners = [];
+    $error = null;
+
+    try {
+
+        $url = config('services.sap.business_partner_url');
+
+        $response = Http::timeout(30)
+            ->acceptJson()
+            ->get($url);
+
+        if (!$response->successful()) {
+            throw new \RuntimeException(
+                'Business Partner API failed: HTTP '
+                . $response->status() . ' - ' . $response->body()
             );
-
-            $businessPartners = $response['value'] ?? [];
-
-
-
-
-        } catch (\Throwable $e) {
-            report($e);
-            $error = 'SAP Error.';
         }
 
-        return view('gate-entry.create', compact(
-            'businessPartners',
-            'error'
-        ));
+        $data = $response->json();
+
+        // API response normalization
+        if (isset($data['value']) && is_array($data['value'])) {
+            $businessPartners = $data['value'];
+        } elseif (isset($data['data']) && is_array($data['data'])) {
+            $businessPartners = $data['data'];
+        } elseif (is_array($data) && array_is_list($data)) {
+            $businessPartners = $data;
+        } elseif (is_array($data) && isset($data['CardCode'])) {
+            $businessPartners = [$data];
+        }
+
+    } catch (\Throwable $e) {
+
+        report($e);
+        $error = $e->getMessage();
     }
+
+    return view('gate-entry.create', compact(
+        'businessPartners',
+        'error'
+    ));
+}
 
     public function store(Request $request , SapService $sap)
     {
@@ -332,18 +379,26 @@ class GateEntryController extends Controller
                 return $entry;
             });
              try {
-            $response = $sap->get(
-                'BusinessPartners?$select=CardCode,CardName&$top=1000'
-            );
+          $response = Http::timeout(30)
+    ->acceptJson()
+    ->get(config('services.sap.business_partner_url'));
 
-            $businessPartners = $response['value'] ?? [];
+if (!$response->successful()) {
+    throw new \RuntimeException(
+        'Business Partner API failed: ' . $response->body()
+    );
+}
 
-            // Step 3: Usi Gate Entry ke columns update karein.
-            $entry->update([
-                'sap_sync_status' => 'COMPLETE',
-                'sap_sync_message' => 'SAP party data fetched successfully. Total parties: '
-                    . count($businessPartners),
-            ]);
+$data = $response->json();
+
+$businessPartners = $data['data']
+    ?? $data['value']
+    ?? (isset($data['CardCode']) ? [$data] : $data);
+
+$entry->update([
+    'sap_sync_status' => 'COMPLETE',
+    'sap_sync_message' => 'Business Partner API fetched successfully.',
+]);
         } catch (\Throwable $sapException) {
             report($sapException);
 
@@ -860,16 +915,19 @@ class GateEntryController extends Controller
             ]);
 
             // 7. Response
-            return response()->json([
-                'success' => true,
-                'message' => 'GRPO generated and saved successfully.',
+            // return response()->json([
+            //     'success' => true,
+            //     'message' => 'GRPO generated and saved successfully.',
 
-                'grpo_id' => $grpo->id,
-                'sap_doc_entry' => $grpo->sap_doc_entry,
-                'sap_doc_num' => $grpo->sap_doc_num,
+            //     'grpo_id' => $grpo->id,
+            //     'sap_doc_entry' => $grpo->sap_doc_entry,
+            //     'sap_doc_num' => $grpo->sap_doc_num,
 
-                'sap_response' => $response,
-            ]);
+            //     'sap_response' => $response,
+            // ]);
+            return redirect()
+    ->route('gate-entries.show', $id)
+    ->with('success', 'GRPO generated and saved successfully.');
 
         } catch (\Throwable $e) {
 

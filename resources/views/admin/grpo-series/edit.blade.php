@@ -1,3 +1,4 @@
+
 @extends('layouts.gate')
 
 @section('content')
@@ -40,13 +41,25 @@
                 </div>
 
                 <div class="mb-3">
+                    <label class="form-label">Series Name</label>
+                    <input type="text" name="SeriesName"
+                           class="form-control"
+                           value="{{ old('SeriesName', $grpoSeries->SeriesName) }}"
+                           placeholder="Enter Series Name"
+                           required>
+                    @error('SeriesName')
+                        <small class="text-danger">{{ $message }}</small>
+                    @enderror
+                </div>
+
+                <div class="mb-3">
                     <label class="form-label">Status</label>
                     <select name="status" class="form-select">
-                        <option value="Active" @selected($grpoSeries->status == 'Active')>
+                        <option value="Active" @selected(old('status', $grpoSeries->status) == 'Active')>
                             Active
                         </option>
 
-                        <option value="Inactive" @selected($grpoSeries->status == 'Inactive')>
+                        <option value="Inactive" @selected(old('status', $grpoSeries->status) == 'Inactive')>
                             Inactive
                         </option>
                     </select>
