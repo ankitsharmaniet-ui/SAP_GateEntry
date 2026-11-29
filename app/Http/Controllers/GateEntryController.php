@@ -147,286 +147,858 @@ public function create(SapService $sap)
     ));
 }
 
-    public function store(Request $request , SapService $sap)
-    {
-        $validated = $request->validate([
-            'movement_type' => [
-                'required',
-                Rule::in(['IN', 'OUT']),
-            ],
+//     public function store(Request $request , SapService $sap)
+//     {
+//         $validated = $request->validate([
+//             'movement_type' => [
+//                 'required',
+//                 Rule::in(['IN', 'OUT']),
+//             ],
 
-            'entry_type' => [
-                'required',
-                Rule::in([
-                    'Purchase',
-                    'Sales Return',
-                    'Job Work Return',
-                    'Sales Dispatch',
-                    'Purchase Return',
-                    'Job Work Issue',
-                    'Material Transfer',
-                    'Other',
-                ]),
-            ],
+//             'entry_type' => [
+//                 'required',
+//                 Rule::in([
+//                     'Purchase',
+//                     'Sales Return',
+//                     'Job Work Return',
+//                     'Sales Dispatch',
+//                     'Purchase Return',
+//                     'Job Work Issue',
+//                     'Material Transfer',
+//                     'Other',
+//                 ]),
+//             ],
 
-            'gate_no' => 'required|string|max:50',
-            'party_code' => ['nullable', 'string', 'max:50'],
-            'party_name' => ['required', 'string', 'max:255'],
+//             'gate_no' => 'required|string|max:50',
+//             'party_code' => ['nullable', 'string', 'max:50'],
+//             'party_name' => ['required', 'string', 'max:255'],
 
-            'vehicle_number' => [
-                                    'required',
-                                    'string',
-                                    'max:10',
-                                    'regex:/^[A-Z]{2}[0-9]{1,2}[A-Z]{1,3}[0-9]{4}$/',
-                                ],
-            'driver_name' => ['nullable', 'string', 'max:255'],
-            'driver_mobile' => ['nullable', 'string', 'max:20'],
+//             'vehicle_number' => [
+//                                     'required',
+//                                     'string',
+//                                     'max:10',
+//                                     'regex:/^[A-Z]{2}[0-9]{1,2}[A-Z]{1,3}[0-9]{4}$/',
+//                                 ],
+//             'driver_name' => ['nullable', 'string', 'max:255'],
+//             'driver_mobile' => ['nullable', 'string', 'max:20'],
 
-            'document_type' => ['nullable', 'string', 'max:100'],
-            'document_number' => ['nullable', 'string', 'max:100'],
-            'document_date' => ['nullable', 'date'],
+//             'document_type' => ['nullable', 'string', 'max:100'],
+//             'document_number' => ['nullable', 'string', 'max:100'],
+//             'document_date' => ['nullable', 'date'],
 
-            'remarks' => ['nullable', 'string', 'max:5000'],
+//             'remarks' => ['nullable', 'string', 'max:5000'],
 
-            'attachments' => ['nullable', 'array', 'max:5'],
-            'attachments.*' => [
-                'file',
-                'mimes:jpg,jpeg,png,pdf',
-                'max:5120',
-            ],
-            'sap_doc_entry' => [
-                'nullable',
-                'required_if:document_type,Purchase Order',
-                'integer',
-            ],
+//             'attachments' => ['nullable', 'array', 'max:5'],
+//             'attachments.*' => [
+//                 'file',
+//                 'mimes:jpg,jpeg,png,pdf',
+//                 'max:5120',
+//             ],
+//             'sap_doc_entry' => [
+//                 'nullable',
+//                 'required_if:document_type,Purchase Order',
+//                 'integer',
+//             ],
 
-            'items' => [
-                'required_if:document_type,Purchase Order',
-                'array',
-            ],
+//             'items' => [
+//                 'required_if:document_type,Purchase Order',
+//                 'array',
+//             ],
 
-            'items.*.line_num' => ['required', 'integer', 'min:0'],
-            'items.*.item_code' => ['required', 'string', 'max:100'],
-            'items.*.item_name' => ['required', 'string', 'max:255'],
-            'items.*.quantity' => ['required', 'numeric', 'min:0'],
-            'items.*.update_quantity' => ['required', 'numeric', 'min:0'],
-            'vehicle_number.required' => 'Vehicle number is required.',
-            'vehicle_number.regex' => 'Please enter a valid vehicle number (e.g. UP14AB1234).',
-            'vehicle_number.max' => 'Vehicle number cannot exceed 10 characters.',
-        ]);
+//             'items.*.line_num' => ['required', 'integer', 'min:0'],
+//             'items.*.item_code' => ['required', 'string', 'max:100'],
+//             'items.*.item_name' => ['required', 'string', 'max:255'],
+//             'items.*.quantity' => ['required', 'numeric', 'min:0'],
+//             'items.*.update_quantity' => ['required', 'numeric', 'min:0'],
+//             'vehicle_number.required' => 'Vehicle number is required.',
+//             'vehicle_number.regex' => 'Please enter a valid vehicle number (e.g. UP14AB1234).',
+//             'vehicle_number.max' => 'Vehicle number cannot exceed 10 characters.',
+//         ]);
 
-        // Entry type ko movement type ke according validate karo.
-        $allowedTypes = $validated['movement_type'] === 'IN'
-            ? ['Purchase', 'Sales Return', 'Job Work Return', 'Other']
-            : [
+//         // Entry type ko movement type ke according validate karo.
+//         $allowedTypes = $validated['movement_type'] === 'IN'
+//             ? ['Purchase', 'Sales Return', 'Job Work Return', 'Other']
+//             : [
+//                 'Sales Dispatch',
+//                 'Purchase Return',
+//                 'Job Work Issue',
+//                 'Material Transfer',
+//                 'Other',
+//             ];
+
+//         if (! in_array($validated['entry_type'], $allowedTypes, true)) {
+//             return back()
+//                 ->withErrors([
+//                     'entry_type' => 'Selected entry type is invalid for this movement.',
+//                 ])
+//                 ->withInput();
+//         }
+
+//         $storedPaths = [];
+
+//         try {
+//             $sapLinesByLineNum = [];
+
+//             if (($validated['document_type'] ?? '') === 'Purchase Order') {
+
+//                 $sapOrder = $sap->getPurchaseOrderDetails(
+//                     (int) $validated['sap_doc_entry']
+//                 );
+
+//                 foreach ($sapOrder['DocumentLines'] ?? [] as $line) {
+
+//                     $lineNum = (int) $line['LineNum'];
+
+//                     $sapLinesByLineNum[$lineNum] = $line;
+//                 }
+
+//                 foreach ($validated['items'] as $item) {
+
+//                     $lineNum = (int) $item['line_num'];
+
+//                     if (!isset($sapLinesByLineNum[$lineNum])) {
+//                         throw \Illuminate\Validation\ValidationException::withMessages([
+//                             'items' => 'Invalid Purchase Order item selected.',
+//                         ]);
+//                     }
+
+//                     $sapLine = $sapLinesByLineNum[$lineNum];
+
+//                     if ($item['item_code'] !== $sapLine['ItemCode']) {
+//                         throw \Illuminate\Validation\ValidationException::withMessages([
+//                             'items' => 'Purchase Order item does not match SAP.',
+//                         ]);
+//                     }
+
+//                     if ((float) $item['update_quantity'] > (float) $sapLine['Quantity']) {
+//                         throw \Illuminate\Validation\ValidationException::withMessages([
+//                             'items' => 'Coming quantity cannot exceed PO quantity.',
+//                         ]);
+//                     }
+//                 }
+//             }
+//             $entry = DB::transaction(function () use (
+//                 $validated,
+//                 $request,
+//                 &$storedPaths,
+//                 $sapLinesByLineNum
+//             )  {
+//                 $entry = GateEntry::create([
+//                     'gate_entry_no' => 'GE-' . random_int(10000, 99999) . '-' . now()->format('dMY'),
+//                     'movement_type' => $validated['movement_type'],
+//                     'entry_type' => $validated['entry_type'],
+//                     'entry_date' => now(),
+
+//                     'party_code' => $validated['party_code'] ?? null,
+//                     'party_name' => $validated['party_name'],
+
+//                     'vehicle_number' => strtoupper(
+//                         trim($validated['vehicle_number'])
+//                     ),
+
+//                     'driver_name' => $validated['driver_name'] ?? null,
+//                     'driver_mobile' => $validated['driver_mobile'] ?? null,
+
+//                     'document_type' => $validated['document_type'] ?? null,
+//                     'document_number' => $validated['document_number'] ?? null,
+//                     'document_date' => $validated['document_date'] ?? null,
+
+//                     'remarks' => $validated['remarks'] ?? null,
+//                     'status' => 'Submitted',
+//                     'sap_doc_entry' => $validated['sap_doc_entry'] ?? null,
+//                     'sap_doc_num' =>  $validated['document_number'] ?? null,
+//                     'created_by' => $request->user()->id,
+//                     'gate_no' => $request->gate_no,
+//                 ]);
+
+//                 if (($validated['document_type'] ?? '') === 'Purchase Order') {
+
+//                     foreach ($validated['items'] as $item) {
+
+//                         $lineNum = (int) $item['line_num'];
+
+//                         $sapLine = $sapLinesByLineNum[$lineNum];
+
+//                         $orderedQty = (float) $sapLine['Quantity'];
+//                         $incomingQty = (float) $item['update_quantity'];
+
+//                         // Previous Gate Entries ki received quantity
+//                         $previousQty = \App\Models\GateEntryItem::where(
+//                             'doc_entry',
+//                             $validated['sap_doc_entry']
+//                         )
+//                         ->where('line_num', $lineNum)
+//                         ->sum('update_quantity');
+
+//                         $totalReceived = (float) $previousQty + $incomingQty;
+
+//                         if ($totalReceived <= 0) {
+//                             $status = 'Pending';
+//                         } elseif ($totalReceived >= $orderedQty) {
+//                             $status = 'Complete';
+//                         } else {
+//                             $status = 'Partial';
+//                         }
+
+//                         \App\Models\GateEntryItem::create([
+//                             'gate_entry_id' => $entry->id,
+//                             'doc_entry' => $validated['sap_doc_entry'],
+//                             'line_num' => $lineNum,
+//                             'item_code' => $sapLine['ItemCode'],
+//                             'item_name' => $sapLine['ItemDescription'] ?? $sapLine['ItemCode'],
+//                             'open_quantity' => $sapLine['BaseOpenQuantity'] ?? $sapLine['RemainingOpenQuantity'],
+//                             'price' => $sapLine['Price'] ?? 0,
+//                             'quantity' => $orderedQty,
+//                             'update_quantity' => $incomingQty,
+//                             'status' => $status,
+//                         ]);
+
+//                         // Same PO line ki purani rows ka status bhi update karein
+//                         \App\Models\GateEntryItem::where('doc_entry', $validated['sap_doc_entry'])
+//                             ->where('line_num', $lineNum)
+//                             ->update(['status' => $status]);
+//                     }
+//                 }
+
+//                 foreach ($request->file('attachments', []) as $file) {
+//                     $path = $file->store(
+//                         'gate-entries/' . $entry->id,
+//                         'local'
+//                     );
+
+//                     $storedPaths[] = $path;
+
+//                     $entry->attachments()->create([
+//                         'file_path' => $path,
+//                         'file_name' => $file->getClientOriginalName(),
+//                         'file_type' => $file->getMimeType(),
+//                         'uploaded_by' => $request->user()->id,
+//                     ]);
+//                 }
+
+//                 return $entry;
+//             });
+//              try {
+//           $response = Http::timeout(30)
+//     ->acceptJson()
+//     ->get(config('services.sap.business_partner_url'));
+
+// if (!$response->successful()) {
+//     throw new \RuntimeException(
+//         'Business Partner API failed: ' . $response->body()
+//     );
+// }
+
+// $data = $response->json();
+
+// $businessPartners = $data['data']
+//     ?? $data['value']
+//     ?? (isset($data['CardCode']) ? [$data] : $data);
+
+// $entry->update([
+//     'sap_sync_status' => 'COMPLETE',
+//     'sap_sync_message' => 'Business Partner API fetched successfully.',
+// ]);
+//         } catch (\Throwable $sapException) {
+//             report($sapException);
+
+//             $entry->update([
+//                 'sap_sync_status' => 'FAILED',
+//                 'sap_sync_message' => \Illuminate\Support\Str::limit(
+//                     $sapException->getMessage(),
+//                     2000
+//                 ),
+//             ]);
+//         }
+
+
+//             return redirect()
+//                 ->route('gate-entries.index', $entry)
+//                 ->with('success', 'Gate entry created successfully.');
+//         } catch (\Throwable $e) {
+//             foreach ($storedPaths as $path) {
+//                 Storage::disk('local')->delete($path);
+//             }
+
+//             report($e);
+
+//             return back()
+//                 ->withInput()
+//                 ->with('error', 'Unable to save gate entry. Please try again.');
+//         }
+//     }
+
+
+public function store(Request $request, SapService $sap)
+{
+    $validated = $request->validate([
+        'movement_type' => [
+            'required',
+            Rule::in(['IN', 'OUT']),
+        ],
+
+        'entry_type' => [
+            'required',
+            Rule::in([
+                'Purchase',
+                'Sales Return',
+                'Job Work Return',
                 'Sales Dispatch',
                 'Purchase Return',
                 'Job Work Issue',
                 'Material Transfer',
                 'Other',
-            ];
+            ]),
+        ],
 
-        if (! in_array($validated['entry_type'], $allowedTypes, true)) {
-            return back()
-                ->withErrors([
-                    'entry_type' => 'Selected entry type is invalid for this movement.',
-                ])
-                ->withInput();
+        'gate_no' => 'required|string|max:50',
+        'party_code' => ['nullable', 'string', 'max:50'],
+        'party_name' => ['required', 'string', 'max:255'],
+
+        'vehicle_number' => [
+            'required',
+            'string',
+            'max:10',
+            'regex:/^[A-Z]{2}[0-9]{1,2}[A-Z]{1,3}[0-9]{4}$/',
+        ],
+
+        'driver_name' => ['nullable', 'string', 'max:255'],
+        'driver_mobile' => ['nullable', 'string', 'max:20'],
+
+        'document_type' => ['nullable', 'string', 'max:100'],
+        'document_number' => ['nullable', 'string', 'max:100'],
+        'document_date' => ['nullable', 'date'],
+
+        'remarks' => ['nullable', 'string', 'max:5000'],
+
+        'attachments' => ['nullable', 'array', 'max:5'],
+        'attachments.*' => [
+            'file',
+            'mimes:jpg,jpeg,png,pdf',
+            'max:5120',
+        ],
+
+        'sap_doc_entry' => [
+            'nullable',
+            'required_if:document_type,Purchase Order',
+            'integer',
+        ],
+
+        'items' => [
+            'required_if:document_type,Purchase Order',
+            'array',
+        ],
+
+        'items.*.line_num' => ['required', 'integer', 'min:0'],
+        'items.*.item_code' => ['required', 'string', 'max:100'],
+        'items.*.item_name' => ['required', 'string', 'max:255'],
+        'items.*.quantity' => ['required', 'numeric', 'min:0'],
+        'items.*.update_quantity' => ['required', 'numeric', 'min:0'],
+
+        'vehicle_number.required' => 'Vehicle number is required.',
+        'vehicle_number.regex' => 'Please enter a valid vehicle number (e.g. UP14AB1234).',
+        'vehicle_number.max' => 'Vehicle number cannot exceed 10 characters.',
+    ]);
+
+    // Validate Entry Type
+    $allowedTypes = $validated['movement_type'] === 'IN'
+        ? ['Purchase', 'Sales Return', 'Job Work Return', 'Other']
+        : [
+            'Sales Dispatch',
+            'Purchase Return',
+            'Job Work Issue',
+            'Material Transfer',
+            'Other',
+        ];
+
+    if (!in_array($validated['entry_type'], $allowedTypes, true)) {
+        return back()
+            ->withErrors([
+                'entry_type' => 'Selected entry type is invalid for this movement.',
+            ])
+            ->withInput();
+    }
+
+    $storedPaths = [];
+
+    try {
+
+        // ==========================================
+        // 1. FETCH PURCHASE ORDER FROM SAP
+        // ==========================================
+
+        $sapLinesByLineNum = [];
+        $sapOrder = null;
+
+        if (($validated['document_type'] ?? '') === 'Purchase Order') {
+
+            $sapOrder = $sap->getPurchaseOrderDetails(
+                (int) $validated['sap_doc_entry']
+            );
+
+            foreach ($sapOrder['DocumentLines'] ?? [] as $line) {
+
+                $lineNum = (int) $line['LineNum'];
+
+                $sapLinesByLineNum[$lineNum] = $line;
+            }
+
+            // Validate Selected PO Items
+            foreach ($validated['items'] as $item) {
+
+                $lineNum = (int) $item['line_num'];
+
+                if (!isset($sapLinesByLineNum[$lineNum])) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'items' => 'Invalid Purchase Order item selected.',
+                    ]);
+                }
+
+                $sapLine = $sapLinesByLineNum[$lineNum];
+
+                if ($item['item_code'] !== $sapLine['ItemCode']) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'items' => 'Purchase Order item does not match SAP.',
+                    ]);
+                }
+
+                if ((float) $item['update_quantity'] > (float) $sapLine['Quantity']) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'items' => 'Coming quantity cannot exceed PO quantity.',
+                    ]);
+                }
+            }
         }
 
-        $storedPaths = [];
+        // ==========================================
+        // 2. CREATE GATE ENTRY
+        // ==========================================
 
-        try {
-            $sapLinesByLineNum = [];
+        $entry = DB::transaction(function () use (
+            $validated,
+            $request,
+            &$storedPaths,
+            $sapLinesByLineNum
+        ) {
+
+            $entry = GateEntry::create([
+
+                'gate_entry_no' => 'GE-' . random_int(10000, 99999) . '-' . now()->format('dMY'),
+
+                'movement_type' => $validated['movement_type'],
+                'entry_type' => $validated['entry_type'],
+                'entry_date' => now(),
+
+                'party_code' => $validated['party_code'] ?? null,
+                'party_name' => $validated['party_name'],
+
+                'vehicle_number' => strtoupper(
+                    trim($validated['vehicle_number'])
+                ),
+
+                'driver_name' => $validated['driver_name'] ?? null,
+                'driver_mobile' => $validated['driver_mobile'] ?? null,
+
+                'document_type' => $validated['document_type'] ?? null,
+                'document_number' => $validated['document_number'] ?? null,
+                'document_date' => $validated['document_date'] ?? null,
+
+                'remarks' => $validated['remarks'] ?? null,
+
+                'status' => 'Submitted',
+
+                'sap_doc_entry' => $validated['sap_doc_entry'] ?? null,
+                'sap_doc_num' => $validated['document_number'] ?? null,
+
+                'created_by' => $request->user()->id,
+                'gate_no' => $request->gate_no,
+            ]);
+
+            // ==========================================
+            // 3. SAVE PURCHASE ORDER ITEMS
+            // ==========================================
 
             if (($validated['document_type'] ?? '') === 'Purchase Order') {
-
-                $sapOrder = $sap->getPurchaseOrderDetails(
-                    (int) $validated['sap_doc_entry']
-                );
-
-                foreach ($sapOrder['DocumentLines'] ?? [] as $line) {
-
-                    $lineNum = (int) $line['LineNum'];
-
-                    $sapLinesByLineNum[$lineNum] = $line;
-                }
 
                 foreach ($validated['items'] as $item) {
 
                     $lineNum = (int) $item['line_num'];
 
-                    if (!isset($sapLinesByLineNum[$lineNum])) {
-                        throw \Illuminate\Validation\ValidationException::withMessages([
-                            'items' => 'Invalid Purchase Order item selected.',
-                        ]);
-                    }
-
                     $sapLine = $sapLinesByLineNum[$lineNum];
 
-                    if ($item['item_code'] !== $sapLine['ItemCode']) {
-                        throw \Illuminate\Validation\ValidationException::withMessages([
-                            'items' => 'Purchase Order item does not match SAP.',
-                        ]);
-                    }
+                    $orderedQty = (float) $sapLine['Quantity'];
 
-                    if ((float) $item['update_quantity'] > (float) $sapLine['Quantity']) {
-                        throw \Illuminate\Validation\ValidationException::withMessages([
-                            'items' => 'Coming quantity cannot exceed PO quantity.',
-                        ]);
-                    }
-                }
-            }
-            $entry = DB::transaction(function () use (
-                $validated,
-                $request,
-                &$storedPaths,
-                $sapLinesByLineNum
-            )  {
-                $entry = GateEntry::create([
-                    'gate_entry_no' => 'GE-' . random_int(10000, 99999) . '-' . now()->format('dMY'),
-                    'movement_type' => $validated['movement_type'],
-                    'entry_type' => $validated['entry_type'],
-                    'entry_date' => now(),
+                    $incomingQty = (float) $item['update_quantity'];
 
-                    'party_code' => $validated['party_code'] ?? null,
-                    'party_name' => $validated['party_name'],
-
-                    'vehicle_number' => strtoupper(
-                        trim($validated['vehicle_number'])
-                    ),
-
-                    'driver_name' => $validated['driver_name'] ?? null,
-                    'driver_mobile' => $validated['driver_mobile'] ?? null,
-
-                    'document_type' => $validated['document_type'] ?? null,
-                    'document_number' => $validated['document_number'] ?? null,
-                    'document_date' => $validated['document_date'] ?? null,
-
-                    'remarks' => $validated['remarks'] ?? null,
-                    'status' => 'Submitted',
-                    'sap_doc_entry' => $validated['sap_doc_entry'] ?? null,
-                    'sap_doc_num' =>  $validated['document_number'] ?? null,
-                    'created_by' => $request->user()->id,
-                    'gate_no' => $request->gate_no,
-                ]);
-
-                if (($validated['document_type'] ?? '') === 'Purchase Order') {
-
-                    foreach ($validated['items'] as $item) {
-
-                        $lineNum = (int) $item['line_num'];
-
-                        $sapLine = $sapLinesByLineNum[$lineNum];
-
-                        $orderedQty = (float) $sapLine['Quantity'];
-                        $incomingQty = (float) $item['update_quantity'];
-
-                        // Previous Gate Entries ki received quantity
-                        $previousQty = \App\Models\GateEntryItem::where(
-                            'doc_entry',
-                            $validated['sap_doc_entry']
-                        )
+                    // Previous Gate Entry Received Quantity
+                    $previousQty = \App\Models\GateEntryItem::where(
+                        'doc_entry',
+                        $validated['sap_doc_entry']
+                    )
                         ->where('line_num', $lineNum)
                         ->sum('update_quantity');
 
-                        $totalReceived = (float) $previousQty + $incomingQty;
+                    $totalReceived = (float) $previousQty + $incomingQty;
 
-                        if ($totalReceived <= 0) {
-                            $status = 'Pending';
-                        } elseif ($totalReceived >= $orderedQty) {
-                            $status = 'Complete';
-                        } else {
-                            $status = 'Partial';
-                        }
-
-                        \App\Models\GateEntryItem::create([
-                            'gate_entry_id' => $entry->id,
-                            'doc_entry' => $validated['sap_doc_entry'],
-                            'line_num' => $lineNum,
-                            'item_code' => $sapLine['ItemCode'],
-                            'item_name' => $sapLine['ItemDescription'] ?? $sapLine['ItemCode'],
-                            'open_quantity' => $sapLine['BaseOpenQuantity'] ?? $sapLine['RemainingOpenQuantity'],
-                            'price' => $sapLine['Price'] ?? 0,
-                            'quantity' => $orderedQty,
-                            'update_quantity' => $incomingQty,
-                            'status' => $status,
-                        ]);
-
-                        // Same PO line ki purani rows ka status bhi update karein
-                        \App\Models\GateEntryItem::where('doc_entry', $validated['sap_doc_entry'])
-                            ->where('line_num', $lineNum)
-                            ->update(['status' => $status]);
+                    if ($totalReceived <= 0) {
+                        $status = 'Pending';
+                    } elseif ($totalReceived >= $orderedQty) {
+                        $status = 'Complete';
+                    } else {
+                        $status = 'Partial';
                     }
-                }
 
-                foreach ($request->file('attachments', []) as $file) {
-                    $path = $file->store(
-                        'gate-entries/' . $entry->id,
-                        'local'
-                    );
+                    \App\Models\GateEntryItem::create([
 
-                    $storedPaths[] = $path;
+                        'gate_entry_id' => $entry->id,
 
-                    $entry->attachments()->create([
-                        'file_path' => $path,
-                        'file_name' => $file->getClientOriginalName(),
-                        'file_type' => $file->getMimeType(),
-                        'uploaded_by' => $request->user()->id,
+                        'doc_entry' => $validated['sap_doc_entry'],
+
+                        'line_num' => $lineNum,
+
+                        'item_code' => $sapLine['ItemCode'],
+
+                        'item_name' => $sapLine['ItemDescription']
+                            ?? $sapLine['ItemCode'],
+
+                        'open_quantity' => $sapLine['BaseOpenQuantity']
+                            ?? $sapLine['RemainingOpenQuantity'],
+
+                        'price' => $sapLine['Price'] ?? 0,
+
+                        'quantity' => $orderedQty,
+
+                        'update_quantity' => $incomingQty,
+
+                        'status' => $status,
                     ]);
+
+                    // Update Previous Rows Status
+                    \App\Models\GateEntryItem::where(
+                        'doc_entry',
+                        $validated['sap_doc_entry']
+                    )
+                        ->where('line_num', $lineNum)
+                        ->update(['status' => $status]);
                 }
+            }
 
-                return $entry;
-            });
-             try {
-          $response = Http::timeout(30)
-    ->acceptJson()
-    ->get(config('services.sap.business_partner_url'));
+            // ==========================================
+            // 4. UPLOAD ATTACHMENTS
+            // ==========================================
 
-if (!$response->successful()) {
-    throw new \RuntimeException(
-        'Business Partner API failed: ' . $response->body()
-    );
-}
+            foreach ($request->file('attachments', []) as $file) {
 
-$data = $response->json();
+                $path = $file->store(
+                    'gate-entries/' . $entry->id,
+                    'local'
+                );
 
-$businessPartners = $data['data']
-    ?? $data['value']
-    ?? (isset($data['CardCode']) ? [$data] : $data);
+                $storedPaths[] = $path;
 
-$entry->update([
-    'sap_sync_status' => 'COMPLETE',
-    'sap_sync_message' => 'Business Partner API fetched successfully.',
-]);
-        } catch (\Throwable $sapException) {
-            report($sapException);
+                $entry->attachments()->create([
+
+                    'file_path' => $path,
+
+                    'file_name' => $file->getClientOriginalName(),
+
+                    'file_type' => $file->getMimeType(),
+
+                    'uploaded_by' => $request->user()->id,
+                ]);
+            }
+
+            return $entry;
+        });
+
+
+        // ==========================================
+        // 5. BUSINESS PARTNER API SYNC
+        // ==========================================
+
+        try {
+
+            $response = Http::timeout(30)
+                ->acceptJson()
+                ->get(config('services.sap.business_partner_url'));
+
+            if (!$response->successful()) {
+
+                throw new \RuntimeException(
+                    'Business Partner API failed: ' . $response->body()
+                );
+            }
+
+            $data = $response->json();
+
+            $businessPartners = $data['data']
+                ?? $data['value']
+                ?? (isset($data['CardCode']) ? [$data] : $data);
 
             $entry->update([
+
+                'sap_sync_status' => 'COMPLETE',
+
+                'sap_sync_message' => 'Business Partner API fetched successfully.',
+
+            ]);
+
+        } catch (\Throwable $bpException) {
+
+            report($bpException);
+
+            $entry->update([
+
                 'sap_sync_status' => 'FAILED',
-                'sap_sync_message' => \Illuminate\Support\Str::limit(
-                    $sapException->getMessage(),
-                    2000
-                ),
+
+                'sap_sync_message' => $bpException->getMessage(),
+
             ]);
         }
 
 
-            return redirect()
-                ->route('gate-entries.index', $entry)
-                ->with('success', 'Gate entry created successfully.');
-        } catch (\Throwable $e) {
-            foreach ($storedPaths as $path) {
-                Storage::disk('local')->delete($path);
+        // ==========================================
+        // 6. AUTOMATIC GRPO GENERATION
+        // ==========================================
+
+        $grpoError = null;
+
+        if ($entry->document_type === 'Purchase Order') {
+
+            try {
+
+                // Check Existing Successful GRPO
+                $alreadyGenerated = GateEntryGrpo::where(
+                    'gate_entry_id',
+                    $entry->id
+                )
+                    ->where('status', 'Success')
+                    ->exists();
+
+                if (!$alreadyGenerated) {
+
+                    // Get Branch ID From SAP PO
+                    $branchId = $sapOrder['BPL_IDAssignedToInvoice'] ?? null;
+
+                    if (!$branchId) {
+                        throw new \Exception(
+                            'Branch ID not found in SAP Purchase Order.'
+                        );
+                    }
+
+                    // Get Active GRPO Series
+                    $grpoSeries = GrpoSeriesMaster::where(
+                        'branch_id',
+                        $branchId
+                    )
+                        ->where('status', 'Active')
+                        ->value('series');
+
+                    if (!$grpoSeries) {
+
+                        throw new \Exception(
+                            'Active GRPO Series not configured for Branch ID: '
+                            . $branchId
+                        );
+                    }
+
+                    // ==========================================
+                    // PREPARE GRPO DOCUMENT LINES
+                    // ==========================================
+
+                    $documentLines = [];
+
+                    foreach ($entry->items as $item) {
+
+                        $lineNum = (int) $item->line_num;
+
+                        $sapLine = $sapLinesByLineNum[$lineNum] ?? null;
+
+                        if (!$sapLine) {
+                            continue;
+                        }
+
+                        $incomingQty = (float) $item->update_quantity;
+
+                        if ($incomingQty <= 0) {
+                            continue;
+                        }
+
+                        $grpoLine = [
+
+                            'ItemCode' => $sapLine['ItemCode'],
+
+                            'Quantity' => $incomingQty,
+
+                            'BaseType' => 22,
+
+                            'BaseEntry' => $sapOrder['DocEntry'],
+
+                            'BaseLine' => $sapLine['LineNum'],
+                        ];
+
+                        // Optional SAP Fields
+                        foreach ([
+                            'ProjectCode',
+                            'TaxCode',
+                            'TaxLiable',
+                            'UnitPrice',
+                        ] as $field) {
+
+                            if (
+                                array_key_exists($field, $sapLine) &&
+                                $sapLine[$field] !== null
+                            ) {
+                                $grpoLine[$field] = $sapLine[$field];
+                            }
+                        }
+
+                        $documentLines[] = $grpoLine;
+                    }
+
+                    if (empty($documentLines)) {
+
+                        throw new \Exception(
+                            'No valid Gate Entry items found for GRPO.'
+                        );
+                    }
+
+                    // ==========================================
+                    // COMPLETE GRPO PAYLOAD
+                    // ==========================================
+
+                    $payload = [
+
+                        'DocType' => $sapOrder['DocType']
+                            ?? 'dDocument_Items',
+
+                        'DocDate' => $sapOrder['DocDate'],
+
+                        'DocDueDate' => $sapOrder['DocDueDate'],
+
+                        'CardCode' => $sapOrder['CardCode'],
+
+                        'CardName' => $sapOrder['CardName'],
+
+                        'NumAtCard' => $sapOrder['NumAtCard'] ?? null,
+
+                        'Reference1' => $sapOrder['DocNum'] ?? null,
+
+                        'Reference2' => $sapOrder['Reference2'] ?? null,
+
+                        'Comments' => 'Auto GRPO Generated Against Gate Entry '
+                            . $entry->gate_entry_no,
+
+                        'SalesPersonCode' => $sapOrder['SalesPersonCode'] ?? -1,
+
+                        'Series' => (int) $grpoSeries,
+
+                        'TaxDate' => $sapOrder['TaxDate'],
+
+                        'DocObjectCode' => 'oPurchaseDeliveryNotes',
+
+                        'BPL_IDAssignedToInvoice' => $branchId,
+
+                        'DocumentLines' => $documentLines,
+                    ];
+
+                    // ==========================================
+                    // CREATE GRPO IN SAP
+                    // ==========================================
+
+                    $grpoResponse = $sap->createPurchaseDeliveryNote($payload);
+
+                    if (!isset($grpoResponse['DocEntry'])) {
+
+                        throw new \Exception(
+                            'SAP did not return GRPO DocEntry.'
+                        );
+                    }
+
+                    // ==========================================
+                    // SAVE GRPO RESPONSE IN DATABASE
+                    // ==========================================
+
+                    GateEntryGrpo::create([
+
+                        'gate_entry_id' => $entry->id,
+
+                        'po_doc_entry' => $sapOrder['DocEntry'] ?? null,
+
+                        'po_doc_num' => $sapOrder['DocNum'] ?? null,
+
+                        'sap_doc_entry' => $grpoResponse['DocEntry'],
+
+                        'sap_doc_num' => $grpoResponse['DocNum'] ?? null,
+
+                        'status' => 'Success',
+
+                        'request_payload' => $payload,
+
+                        'response_payload' => $grpoResponse,
+
+                        'error_message' => null,
+                    ]);
+                }
+
+            } catch (\Throwable $grpoException) {
+
+                report($grpoException);
+
+                $grpoError = $grpoException->getMessage();
+
+                // Extract SAP JSON Error
+                $sapError = json_decode($grpoError, true);
+
+                if (isset($sapError['error']['message']['value'])) {
+
+                    $grpoError = $sapError['error']['message']['value'];
+                }
             }
-
-            report($e);
-
-            return back()
-                ->withInput()
-                ->with('error', 'Unable to save gate entry. Please try again.');
         }
+
+
+        // ==========================================
+        // 7. FINAL REDIRECT
+        // ==========================================
+
+        if ($grpoError) {
+
+            return redirect()
+                ->route('gate-entries.show', $entry->id)
+                ->with(
+                    'error',
+                    'Gate Entry created successfully, but GRPO generation failed: '
+                    . $grpoError
+                );
+        }
+
+        $successMessage = $entry->document_type === 'Purchase Order'
+            ? 'Gate Entry created and GRPO generated successfully in SAP.'
+            : 'Gate Entry created successfully.';
+
+        return redirect()
+            ->route('gate-entries.show', $entry->id)
+            ->with('success', $successMessage);
+
+
+    } catch (\Throwable $e) {
+
+        report($e);
+
+        // Delete uploaded files if Gate Entry creation failed
+        if (!empty($storedPaths)) {
+
+            \Illuminate\Support\Facades\Storage::disk('local')
+                ->delete($storedPaths);
+        }
+
+        return back()
+            ->withInput()
+            ->with('error', $e->getMessage());
     }
+}
+
 
     // public function show(GateEntry $gateEntry)
     // {

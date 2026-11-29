@@ -213,7 +213,7 @@
                     <label for="movement_type" class="form-label">
                         Movement Type <span class="text-danger">*</span>
                     </label>
-                    <select id="movement_type" name="movement_type" class="form-select" required>
+                    <select id="movement_type" name="movement_type" class="form-select" disabled required>
                         <option value="IN" @selected(old('movement_type', 'IN') === 'IN')>
                             Material Inward
                         </option>
@@ -223,13 +223,14 @@
                     </select>
                 </div>
 
-                <div class="col-12 col-md-3">
+                {{-- <div class="col-12 col-md-3">
                     <label for="entry_type" class="form-label">
                         Entry Type <span class="text-danger">*</span>
                     </label>
                     <select id="entry_type" name="entry_type" class="form-select" required>
                     </select>
-                </div>
+                </div> --}}
+                <input type="hidden" name="entry_type" value="{{ old('entry_type', 'Purchase') }}">
 
                 <div class="col-12 col-md-6">
                     <label for="gate_no" class="form-label">
@@ -1128,7 +1129,6 @@
                 name="items[${index}][update_quantity]"
                 class="form-control coming-quantity"
                 min="0"
-                max="${quantity}"
                 step="0.0001"
                 value="0"
                 required>
@@ -1203,10 +1203,10 @@
                     value = 0;
                 }
 
-                if (value > max) {
-                    input.value = max;
-                    value = max;
-                }
+                // if (value > max) {
+                //     input.value = max;
+                //     value = max;
+                // }
 
                 const row = input.closest('tr');
                 const statusCell = row.querySelector('.item-status');

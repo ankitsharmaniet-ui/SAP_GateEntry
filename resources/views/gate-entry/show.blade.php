@@ -514,63 +514,71 @@
 
         {{-- GRPO Generation --}}
 @if($entry->document_type === 'Purchase Order')
-        <div class="card border-0 shadow-sm mt-4 mb-4">
 
-            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+<div class="card border-0 shadow-sm mt-4 mb-4">
 
-                <h5 class="mb-0 fw-bold">Goods Receipt PO (GRPO)</h5>
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
 
-                <form method="POST" action="{{ route('gate-entries.generate-grpo', $gateEntry->id) }}"
-                    onsubmit="return confirm('Are you sure you want to generate GRPO in SAP?')">
+        <h5 class="mb-0 fw-bold">Goods Receipt PO (GRPO)</h5>
 
-                    @csrf
+        {{-- Hide button if successful GRPO already exists --}}
+        @if(!$gateEntry->grpos->contains('status', 'Success'))
+            <form method="POST"
+                action="{{ route('gate-entries.generate-grpo', $gateEntry->id) }}"
+                onsubmit="return confirm('Are you sure you want to generate GRPO in SAP?')">
 
-                    <button type="submit" class="btn btn-success">
-                        <i class="bi bi-file-earmark-check"></i>
-                        Generate GRPO
-                    </button>
+                @csrf
 
-                </form>
+                <button type="submit" class="btn btn-success">
+                    <i class="bi bi-file-earmark-check"></i>
+                    Generate GRPO
+                </button>
 
-            </div>
+            </form>
+        @endif
 
-            <div class="card-body">
+    </div>
 
-                @forelse($gateEntry->grpos->where('status', 'Success') as $grpo)
-                    <div class="alert alert-success mb-3">
+    <div class="card-body">
 
-                        <div class="fw-bold mb-2">
-                            <i class="bi bi-check-circle-fill"></i>
-                            GRPO Generated Successfully
-                        </div>
+        @forelse($gateEntry->grpos->where('status', 'Success') as $grpo)
 
-                        <div>
-                            <strong>SAP DocEntry:</strong>
-                            {{ $grpo->sap_doc_entry ?? '-' }}
-                        </div>
+            <div class="alert alert-success mb-3">
 
-                        <div>
-                            <strong>SAP DocNum:</strong>
-                            {{ $grpo->sap_doc_num ?? '-' }}
-                        </div>
+                <div class="fw-bold mb-2">
+                    <i class="bi bi-check-circle-fill"></i>
+                    GRPO Generated Successfully
+                </div>
 
-                        <div>
-                            <strong>Generated On:</strong>
-                            {{ $grpo->created_at?->format('d-m-Y h:i A') ?? '-' }}
-                        </div>
+                <div>
+                    <strong>SAP DocEntry:</strong>
+                    {{ $grpo->sap_doc_entry ?? '-' }}
+                </div>
 
-                    </div>
+                <div>
+                    <strong>SAP DocNum:</strong>
+                    {{ $grpo->sap_doc_num ?? '-' }}
+                </div>
 
-                @empty
-
-                    <p class="text-muted mb-0">
-                        No GRPO generated yet. Generate GRPO against this Purchase Order in SAP.
-                    </p>
-                @endforelse
+                <div>
+                    <strong>Generated On:</strong>
+                    {{ $grpo->created_at?->format('d-m-Y h:i A') ?? '-' }}
+                </div>
 
             </div>
 
-        </div>
+        @empty
+
+            <p class="text-muted mb-0">
+                No GRPO generated yet. Generate GRPO against this Purchase Order in SAP.
+            </p>
+
+        @endforelse
+
+    </div>
+
+</div>
+
 @elseif($entry->document_type === 'Delivery')
 
 
