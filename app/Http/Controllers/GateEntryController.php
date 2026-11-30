@@ -494,6 +494,7 @@ public function store(Request $request, SapService $sap)
         'items.*.item_name' => ['required', 'string', 'max:255'],
         'items.*.quantity' => ['required', 'numeric', 'min:0'],
         'items.*.update_quantity' => ['required', 'numeric', 'min:0'],
+        'items.*.price' => ['required', 'numeric', 'min:0'],
 
         'vehicle_number.required' => 'Vehicle number is required.',
         'vehicle_number.regex' => 'Please enter a valid vehicle number (e.g. UP14AB1234).',
@@ -562,11 +563,11 @@ public function store(Request $request, SapService $sap)
                     ]);
                 }
 
-                if ((float) $item['update_quantity'] > (float) $sapLine['Quantity']) {
-                    throw \Illuminate\Validation\ValidationException::withMessages([
-                        'items' => 'Coming quantity cannot exceed PO quantity.',
-                    ]);
-                }
+                // if ((float) $item['update_quantity'] > (float) $sapLine['Quantity']) {
+                //     throw \Illuminate\Validation\ValidationException::withMessages([
+                //         'items' => 'Coming quantity cannot exceed PO quantity.',
+                //     ]);
+                // }
             }
         }
 
@@ -664,7 +665,7 @@ public function store(Request $request, SapService $sap)
                         'open_quantity' => $sapLine['BaseOpenQuantity']
                             ?? $sapLine['RemainingOpenQuantity'],
 
-                        'price' => $sapLine['Price'] ?? 0,
+                        'price' => $item['price'] ?? 0,
 
                         'quantity' => $orderedQty,
 
@@ -824,6 +825,7 @@ public function store(Request $request, SapService $sap)
                             continue;
                         }
 
+
                         $grpoLine = [
 
                             'ItemCode' => $sapLine['ItemCode'],
@@ -835,6 +837,7 @@ public function store(Request $request, SapService $sap)
                             'BaseEntry' => $sapOrder['DocEntry'],
 
                             'BaseLine' => $sapLine['LineNum'],
+                            'U_MD' => (float) $item->price,
                         ];
 
                         // Optional SAP Fields
@@ -893,6 +896,11 @@ public function store(Request $request, SapService $sap)
 
                         'Series' => (int) $grpoSeries,
 
+                        // Vehicle and Driver Details
+                        'U_VehicalNo' => $entry->vehicle_number,
+                        'U_TransporterName' => $entry->driver_name ?? '',
+                        'U_PH_NO' => $entry->driver_mobile ?? '',
+
                         'TaxDate' => $sapOrder['TaxDate'],
 
                         'DocObjectCode' => 'oPurchaseDeliveryNotes',
@@ -901,6 +909,7 @@ public function store(Request $request, SapService $sap)
 
                         'DocumentLines' => $documentLines,
                     ];
+
 
                     // ==========================================
                     // CREATE GRPO IN SAP

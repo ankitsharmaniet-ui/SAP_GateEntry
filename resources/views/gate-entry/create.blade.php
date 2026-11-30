@@ -231,6 +231,7 @@
                     </select>
                 </div> --}}
                 <input type="hidden" name="entry_type" value="{{ old('entry_type', 'Purchase') }}">
+                <input type="hidden" name="movement_type" value="{{ old('movement_type', 'IN') }}">
 
                 <div class="col-12 col-md-6">
                     <label for="gate_no" class="form-label">
@@ -1186,6 +1187,7 @@
             }
 
 
+
             // Update status when Coming Quantity changes
             poItemsBody.addEventListener('input', function(event) {
 
@@ -1194,30 +1196,23 @@
                 }
 
                 const input = event.target;
-                const max = Number(input.max);
 
-                let value = Number(input.value);
+                const poQuantity = Number(
+                    input.closest('tr').querySelector('input[name$="[quantity]"]').value
+                );
 
-                if (!Number.isFinite(value) || value < 0) {
-                    input.value = 0;
-                    value = 0;
-                }
-
-                // if (value > max) {
-                //     input.value = max;
-                //     value = max;
-                // }
+                const comingQuantity = Number(input.value);
 
                 const row = input.closest('tr');
                 const statusCell = row.querySelector('.item-status');
 
                 statusCell.className = 'po-status item-status';
 
-                if (value === 0) {
+                if (comingQuantity <= 0) {
 
                     statusCell.textContent = 'Pending';
 
-                } else if (value >= max) {
+                } else if (comingQuantity >= poQuantity) {
 
                     statusCell.textContent = 'Complete';
                     statusCell.classList.add('complete');

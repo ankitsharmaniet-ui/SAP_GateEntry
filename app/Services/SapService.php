@@ -206,6 +206,7 @@ class SapService
  */
     public function createPurchaseDeliveryNote(array $payload): array
     {
+
         // Existing SAP session
         $sessionId = $this->getSessionId();
 
